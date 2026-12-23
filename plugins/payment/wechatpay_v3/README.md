@@ -1,33 +1,53 @@
 # 微信支付V3
 
+![微信支付V3 v1.1.2 · GPL-3.0 · 官方签名](./images/badges.png)
+
 支持 Native、JSAPI 和 H5 收款。配置商户证书、回调和订单查询。
 
-## 快速使用
+用于微信支付直连商户。电脑扫码选 Native，微信内选 JSAPI，微信外的手机浏览器选 H5。只开通商户已获授权的方式。
 
-1. 在管理台的插件市场安装 `wechatpay_v3`，新安装默认停用。
-2. 打开「已安装」，选择实例配置。使用独立的最小权限凭据，不要将密钥粘贴到讨论或日志。
-3. 在支付设置中核对渠道总开关、订单支付和钱包充值，先在隔离环境检查支付状态与回调。
+## 首次配置
 
-插件免费，GPL-3.0-only。外部服务可能收费，请以签约价格为准。 [操作指南](https://danvei233.github.io/xiaoheiFS/guide/plugins/payment.html)
+在管理台打开「插件中心 → 插件市场」，安装 `wechatpay_v3` 后进入「已安装」。首次使用选 `default` 即可。「添加实例」用于再接一套独立配置，例如第二个服务商账号。新实例默认停用，凭据和启用状态单独管理。
 
-## 微信支付 API v3（wechatpay_v3）
+在「已安装」中打开实例配置，填好下列参数后保存。先启用实例，再打开支付方式，最后检查订单支付和钱包充值各自的开关。
 
-插件通过 GoPay 接入微信支付直连商户 API v3。订单支付与钱包充值均可使用已开通的支付方式。商户号、AppID 和支付产品权限须匹配。
+![微信支付V3配置表单示例](./images/settings.png)
 
-| 支付方式 | 适用场景 | 下单参数和返回值 |
+截图取自小黑云财务 v0.4.2-beta.11 隔离环境，使用演示数据。密钥请在本机填写，勿发到评论或工单。
+
+## 参数怎么填
+
+| 参数 | 选择或建议值 | 填写说明 |
 | --- | --- | --- |
-| `wechatpay_v3.wechat_native` | 桌面浏览器扫码 | 返回 `pay_type=qr`、`qr_code` 和 `pay_url`，请将链接生成二维码。 |
-| `wechatpay_v3.wechat_jsapi` | 微信内置浏览器或小程序 | 传入当前 AppID 对应的用户 `extra.openid`，返回 `pay_type=jsapi` 和已签名的 JSON 字符串 `extra.jsapi`。 |
-| `wechatpay_v3.wechat_h5` | 微信以外的手机浏览器 | 宿主从可信请求来源取得 `extra.client_ip`。返回 `pay_type=redirect` 和 `pay_url`，应在已登记域名的浏览器内及时打开。 |
+| `mch_id` | 必填 | 商户平台中的直连商户号，核对与 AppID 的绑定。 |
+| `app_id` | 必填 | 实际收款应用的 AppID。JSAPI 用户的 openid 必须来自同一个 AppID。 |
+| `merchant_serial_no` | 必填 | 商户 API 证书序列号。不能填微信支付公钥 ID。 |
+| `merchant_private_key_pem` | 必填 | 与证书配对的商户私钥，通常是 apiclient_key.pem，保留 PEM 首尾行和换行。 |
+| `api_v3_key` | 必填 | 在商户平台设置的 32 字节 API v3 密钥，用于解密通知，和旧版 API 密钥不同。 |
+| `wechat_public_key_id` | 成对填写 | 公钥模式复制完整公钥编号，保留 PUB_KEY_ID_ 前缀。 |
+| `wechat_public_key_pem` | 成对填写 | 上项对应的微信支付公钥。仍使用平台证书的存量商户可两项一起留空，服务需能下载证书。 |
+| `default_notify_url` | 通常留空 | 备用异步通知地址，由主控为订单、充值分别生成。 |
+| `default_return_url` | 通常留空 | 浏览器返回的备用页面，付款结果以已验证的状态为准。 |
+| `timeout_sec` | 默认 10 | 单次请求等待秒数，提交超时先查单。 |
 
-`pay_type`、`qr_code` 和 `expires_at` 位于返回值的 `extra` 中。为兼容已有收银台，插件保留 `extra.pay_kind`、`extra.code_url` 和 `extra.jsapi_params_json`。
+## 让收银台显示支付方式
 
-## 配置步骤
+![微信支付V3启用后的支付方式](./images/channels.png)
 
-1. 在微信支付商户平台确认已绑定 AppID，开通所需产品。JSAPI 需要设置支付授权目录并取得用户 OpenID。H5 需要登记支付域名，反向代理应保留真实客户端 IP。只启用已满足条件的方式。
-2. 在插件配置填写商户号 `mch_id`、`app_id`、商户 API 证书序列号 `merchant_serial_no` 和对应的商户私钥 `merchant_private_key_pem`。私钥可使用 `apiclient_key.pem` 全文或其 Base64 正文。另填 32 字节的 `api_v3_key`，用于解密通知。请勿把私钥或 API v3 密钥放入前端、日志或工单。
-3. 使用微信支付公钥时，填写带 `PUB_KEY_ID_` 前缀的 `wechat_public_key_id` 和对应的 `wechat_public_key_pem`。使用平台证书的存量商户可同时留空这两项。插件会在初始化时下载平台证书，每隔 10 小时在下次使用时刷新。请允许服务器访问 `api.mch.weixin.qq.com`，保持系统时间同步。
-4. 将站点地址设为公网可访问的 HTTPS 域名。通常留空 `default_notify_url` 和 `default_return_url`，插件优先采用宿主按业务生成的地址。请求超时 `timeout_sec` 默认 10 秒，可设为 1 到 60 秒。
+1. 实例启用后，打开「支付方式」，只启用需要的渠道。若列表为空，先检查实例是否已加载、凭据格式是否正确，再刷新列表。
+2. 在「平台配置 → 支付设置」分别核对订单支付与钱包充值。只启用插件，收银台仍可能只显示人工审核和余额。
+3. 用测试商户分别核对一笔订单和一笔充值，检查支付状态与实际流水。页面返回成功后仍要等验签通知或查单确认。
+
+## 使用前核对
+
+**能跳转却不到账？**
+
+核对回调可达性、服务器时钟、商户号以及公钥和 API v3 密钥。若只有 H5 无法调起，检查在微信登记的域名。
+
+![微信支付V3已安装实例的功能与状态](./images/capabilities.png)
+
+图中是更新前安装的实例，当前发布版本见页首。插件声明的能力还受服务商权限和实际配置限制。
 
 ## 通知和入账
 
@@ -63,3 +83,7 @@ WXPAY_SIM_BIN="$simdir/wxpay-sim" go test -count=1 -v -run '^TestWXPaySim$' ./pl
 测试自动创建临时商户和密钥，启动本机回调服务并开启严格验签。平台证书和微信支付公钥各跑一遍扫码、H5 和 JSAPI，检查查单、重复通知、错误签名、关单和退款。过期用例需要实际等待约 64 秒，添加 `-short` 可跳过等待。测试结束后会关闭服务并删除临时商户，下载的模拟器保留在 `$simdir`。
 
 模拟器可以验证接口行为。正式上线前还需要用真实商户检查支付产品权限、H5 授权域名、微信内调起与公网回调。
+
+## 相关资料
+
+插件免费，采用 GPL-3.0-only 许可。第三方服务的费用以签约价格为准。 [操作指南](https://danvei233.github.io/xiaoheiFS/guide/plugins/payment.html)

@@ -39,7 +39,7 @@ func (s *coreServer) GetManifest(ctx context.Context, _ *pluginv1.Empty) (*plugi
 	return &pluginv1.Manifest{
 		PluginId:    "alisms",
 		Name:        "Aliyun SMS",
-		Version:     "1.0.1",
+		Version:     "1.0.2",
 		Description: "Aliyun SMS via official Dysmsapi SDK.",
 		Sms:         &pluginv1.SmsCapability{Send: true},
 	}, nil

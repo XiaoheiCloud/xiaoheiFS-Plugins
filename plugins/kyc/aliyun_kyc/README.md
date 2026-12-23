@@ -1,36 +1,49 @@
 # 阿里云实人认证
 
+![阿里云实人认证 v1.0.2 · GPL-3.0 · 官方签名](./images/badges.png)
+
 在阿里云已审核场景发起认证，按交易编号获取结果。请先确认隐私告知与服务费。
 
-## 快速使用
+在阿里云实人认证控制台开通服务，完成场景审核，记录场景编号和地域。首次验证时核对发起认证和查询结果两步。
 
-1. 在管理台的插件市场安装 `aliyun_kyc`，新安装默认停用。
-2. 打开「已安装」，选择实例配置。使用独立的最小权限凭据，不要将密钥粘贴到讨论或日志。
-3. 在实名认证配置中选择实例，核对回跳地址和结果查询，使用已获授权的测试身份。
+## 首次配置
 
-插件免费，GPL-3.0-only。外部服务可能收费，请以签约价格为准。 [操作指南](https://danvei233.github.io/xiaoheiFS/guide/plugins/identity.html)
+在管理台打开「插件中心 → 插件市场」，安装 `aliyun_kyc` 后进入「已安装」。首次使用选 `default` 即可。「添加实例」用于再接一套独立配置，例如第二个服务商账号。新实例默认停用，凭据和启用状态单独管理。
 
-## aliyun_kyc（阿里云 CloudAuth 实名/eKYC）
+在「已安装」中保存凭据并启用实例，再到「实名供应商」和「实名认证配置」核对使用的供应商与认证场景。先征得测试人的同意，完成一次认证后在认证记录中核对最终结果。请勿公开证件、人脸或认证链接。
 
-## 能力
+![阿里云实人认证配置表单示例](./images/settings.png)
 
-- `Start`：发起认证（InitSmartVerify）
-- `QueryResult`：查询结果（DescribeSmartVerify）
+截图取自小黑云财务 v0.4.2-beta.11 隔离环境，使用演示数据。密钥请在本机填写，勿发到评论或工单。
 
-## 配置项（插件管理页 -> 配置）
+## 参数怎么填
 
-此插件的 schema 由插件进程 `CoreService.GetConfigSchema()` 返回（目录下不提供静态 schema 文件）。主要字段：
+| 参数 | 选择或建议值 | 填写说明 |
+| --- | --- | --- |
+| `access_key_id` | 必填 | 有对应认证场景权限的 RAM 用户 AccessKey ID。 |
+| `access_key_secret` | 必填 | 与 ID 配套的 Secret。建议单独创建最小权限用户。 |
+| `scene_id` | 必填 | 已审核场景的数字编号。图中的 123456 仅作格式示范。 |
+| `region` | 默认 cn-hangzhou | 按认证场景所在地域填写，并和接口地址对应。 |
+| `endpoint` | 默认杭州 | 填写主机名 cloudauth.cn-hangzhou.aliyuncs.com，其他地域按云厂商文档修改。 |
+| `mode` | 默认 FULL | 按场景允许的核验模式填写，未指定先沿用 FULL。 |
+| `h5_base_url` | 可选 | 场景需拼接认证跳转链接时填写指定的 H5 基础地址，没有要求就留空。 |
+| `timeout_sec` | 默认 10 | 请求等待秒数，超时后先核对已有认证记录。 |
 
-- `access_key_id`
-- `access_key_secret`（secret）
-- `scene_id`
-- `region`（默认 `cn-hangzhou`）
-- `endpoint`（默认 `cloudauth.cn-hangzhou.aliyuncs.com`）
-- `mode`（默认 `FULL`）
-- `h5_base_url`（可选）：用于拼接返回 `url`（例如 H5 页面基地址）
-- `timeout_sec`（默认 10）
+## 使用前核对
+
+**打开认证页就通过了吗？**
+
+发起成功会取得 certifyId 等交易标识。用户完成认证后，须由查询接口返回通过结果。请勿用身份证号码替代交易编号。
+
+![阿里云实人认证已安装实例的功能与状态](./images/capabilities.png)
+
+图中是更新前安装的实例，当前发布版本见页首。插件声明的能力还受服务商权限和实际配置限制。
 
 ## Start / QueryResult 约定
 
 - `Start` 需要 `params.name` 与 `params.id_number`。
 - 返回 token 使用阿里云 `certifyId`（或同等交易号字段）；宿主应保存并用于后续查询。
+
+## 相关资料
+
+插件免费，采用 GPL-3.0-only 许可。第三方服务的费用以签约价格为准。 [操作指南](https://danvei233.github.io/xiaoheiFS/guide/plugins/identity.html)

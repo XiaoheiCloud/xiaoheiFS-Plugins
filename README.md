@@ -1,5 +1,9 @@
 # 小黑云财务官方插件
 
+![官方插件 · 15](https://img.shields.io/badge/官方插件-15-0052D9?style=flat-square&logo=go&logoColor=white) ![GPL-3.0-only](https://img.shields.io/badge/许可-GPL--3.0--only-334155?style=flat-square&logo=opensourceinitiative&logoColor=white) ![签名验证](https://img.shields.io/badge/签名-Ed25519-087967?style=flat-square&logo=verified&logoColor=white)
+
+点击下表中的插件名，查看真实配置界面、逐项参数和排错步骤。单个账号直接使用默认实例即可。
+
 以下代码另按 **GPL-3.0-only** 授权，完整条款见 [LICENSE](LICENSE)。本授权覆盖本目录 15 个插件的清单与资源、`backend/plugin-demo/pluginv1`、`backend/plugin-demo/upstream`、`backend/plugin/v1`、`backend/pkg/pluginsdk`、`backend/pkg/paymentstatus`、`backend/internal/domain`、`backend/internal/app/shared` 和 `backend/internal/pkg/money` 中编译这些插件所需的项目代码。第三方依赖适用其各自许可。主程序的根许可不变。
 
 在插件市场选择目标插件，查看支持平台、版本与配置说明，安装后到「已安装」配置并启用。由主控自动匹配系统和架构。插件以原生程序运行，请审阅来源和权限。安装免费，调用外部商户或云服务可能收费。MockPay 是模拟工具，禁止在生产环境启用。

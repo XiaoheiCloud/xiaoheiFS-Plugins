@@ -1,31 +1,45 @@
 # 轻舟与OpenQZ
 
+![轻舟与OpenQZ v0.1.2 · GPL-3.0 · 官方签名](./images/badges.png)
+
 同步地区、线路和镜像，提交云主机任务并查询结果。首次使用先核对上游机器编号。
 
-## 快速使用
+先用「同步 → 预览」核对地区、线路和可用镜像。上游提供 area_name 时查看真实地区名，旧版只返回编号时按编号核对。保存前只勾选需要更新的内容。
 
-1. 在管理台的插件市场安装 `lightboat`，新安装默认停用。
-2. 打开「已安装」，选择实例配置。使用独立的最小权限凭据，不要将密钥粘贴到讨论或日志。
-3. 在售卖目录绑定实例，先预览同步内容，确认套餐、库存和价格后再开放购买。
+## 首次配置
 
-插件免费，GPL-3.0-only。外部服务可能收费，请以签约价格为准。 [操作指南](https://danvei233.github.io/xiaoheiFS/guide/plugins/lightboat.html)
+在管理台打开「插件中心 → 插件市场」，安装 `lightboat` 后进入「已安装」。首次使用选 `default` 即可。「添加实例」用于再接一套独立配置，例如第二个服务商账号。新实例默认停用，凭据和启用状态单独管理。
 
-## lightboat（轻舟自动化 / 面板对接）
+打开「售卖目录 → 商品类型 → 编辑」，选择对应的自动化实例（如 `lightboat/default`）。在实例配置表单中填写下图所示参数，保存并启用。先看同步预览，逐层核对地区、线路、套餐及镜像。保留手工售价时，取消勾选相关价格变更。仅在核对完成后开放销售。
 
-## 能力
+![轻舟与OpenQZ配置表单示例](./images/settings.png)
 
-manifest 中 `capabilities.automation.features` 声明支持的模块（当前内置 lightboat 默认支持完整实例能力：catalog_sync / lifecycle / panel_login / vnc / reinstall / reset_password / resize / refund / port_mapping / backup / snapshot / firewall）。
+截图取自小黑云财务 v0.4.2-beta.11 隔离环境，使用演示数据。密钥请在本机填写，勿发到评论或工单。
 
-## 配置项（插件管理页 -> 配置）
+## 参数怎么填
 
-来自 `schemas/config.schema.json`：
+| 参数 | 选择或建议值 | 填写说明 |
+| --- | --- | --- |
+| `base_url` | 必填 | 填主控根地址，如 https://panel.example.com。根路径会补上 /index.php/api/cloud，有额外部署前缀时填写完整 API 基址。 |
+| `api_key` | 必填 | 从轻舟或 OpenQZ 的接口设置复制 API Key。若限制来源 IP，放行财务主控的出口地址。 |
+| `timeout_sec` | 建议 12 | 单次请求等待秒数，最大 60。收到任务编号后还要核对最终状态。 |
+| `retry` | 建议 1 | 额外重试次数，范围 0–5。调试可填 0，超时要先检查上游原任务。 |
+| `dry_run` | 正式关闭 | 演练模式仅用于测试，模拟写入的结果不能证明真实交付。 |
 
-- `base_url`：轻舟 API Base URL（示例：`https://panel.example.com/index.php/api/cloud`）
-- `api_key`（secret）：API Key
-- `timeout_sec`：请求超时（秒）
-- `retry`：重试次数（仅对幂等请求生效）
-- `dry_run`：仅调试用，开启后不会执行破坏性操作
+## 使用前核对
 
-## 多实例（多套轻舟）
+**为什么没有零元套餐？**
 
-同一个 `plugin_id=lightboat` 可以创建多个 `instance_id`（例如 `qz_a`、`qz_b`），每个实例独立配置/启停。
+零价模板不作为零售套餐导入。先在上游给要卖的套餐设置正月价。已有本地售价需要保留时，不要在预览中选择覆盖。
+
+**怎样确认开通？**
+
+查看任务记录，再核对上游主机编号、镜像、远程地址和映射端口。恢复快照前检查宿主机是否要求先关机。实例面板需要上游开放相应权限。
+
+![轻舟与OpenQZ已安装实例的功能与状态](./images/capabilities.png)
+
+图中是更新前安装的实例，当前发布版本见页首。插件声明的能力还受服务商权限和实际配置限制。
+
+## 相关资料
+
+插件免费，采用 GPL-3.0-only 许可。第三方服务的费用以签约价格为准。 [操作指南](https://danvei233.github.io/xiaoheiFS/guide/plugins/lightboat.html)
