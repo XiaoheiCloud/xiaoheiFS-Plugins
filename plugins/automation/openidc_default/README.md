@@ -1,6 +1,6 @@
 # OpenIDCS
 
-![OpenIDCS v0.1.2 · GPL-3.0 · 官方签名](./images/badges.png)
+版本 v0.1.3 · GPL-3.0 · 官方签名
 
 连接 OpenIDCS 客户端，同步镜像并执行实例操作。可限制到指定宿主机。
 
@@ -8,11 +8,11 @@
 
 ## 首次配置
 
-在管理台打开「插件中心 → 插件市场」，安装 `openidc_default` 后进入「已安装」。首次使用选 `default` 即可。「添加实例」用于再接一套独立配置，例如第二个服务商账号。新实例默认停用，凭据和启用状态单独管理。
+在「插件中心 → 已安装」启用 OpenIDCS，在「售卖目录 → 商品类型」选择插件并填写连接参数。新版主控为每个商品类型单独加密保存配置。更换地址时需要重新填写密钥。先预览同步内容，确认库存和售价后再开放购买。
 
-打开「售卖目录 → 商品类型 → 编辑」，选择对应的自动化实例（如 `openidc_default/default`）。在实例配置表单中填写下图所示参数，保存并启用。先看同步预览，逐层核对地区、线路、套餐及镜像。保留手工售价时，取消勾选相关价格变更。仅在核对完成后开放销售。
+从旧版升级后请检查服务工作目录中的历史 `plugin.log`。如包含连接凭据，请限制文件访问并轮换密钥。此版本停止向该文件追加配置。
 
-![OpenIDCS配置表单示例](./images/settings.png)
+![OpenIDCS配置表单示例](https://raw.githubusercontent.com/XiaoheiCloud/xiaoheiFS-Plugins/openidc_default-v0.1.2/plugins/automation/openidc_default/images/settings.png)
 
 截图取自小黑云财务 v0.4.2-beta.11 隔离环境，使用演示数据。密钥请在本机填写，勿发到评论或工单。
 
@@ -34,7 +34,7 @@
 
 确认镜像实际存在于目标主机，核对令牌权限和主机名。上游不提供套餐时需要在本地维护。
 
-![OpenIDCS已安装实例的功能与状态](./images/capabilities.png)
+![OpenIDCS已安装实例的功能与状态](https://raw.githubusercontent.com/XiaoheiCloud/xiaoheiFS-Plugins/openidc_default-v0.1.2/plugins/automation/openidc_default/images/capabilities.png)
 
 图中是更新前安装的实例，当前发布版本见页首。插件声明的能力还受服务商权限和实际配置限制。
 
