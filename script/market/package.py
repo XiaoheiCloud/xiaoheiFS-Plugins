@@ -1,6 +1,7 @@
 """Build reproducible single-platform plugins. No credentials passed to Go."""
 import argparse, base64, hashlib, json, os, re, shutil, subprocess, zipfile
 from pathlib import Path
+import io, tarfile
 from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PrivateKey, Ed25519PublicKey
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -30,6 +31,48 @@ def sign(data, key, name):
     Ed25519PublicKey.from_public_bytes(public(name)).verify(sig, data)
     return sig
 
+HOST_SDK = '48d02d110d08c88005b35d5e255a2b8003e72c20'
+# Changing generated protobuf descriptors changes every Go binary that imports
+# them. Rebuild previously signed releases with their original SDK only.
+PRE_NAT_SDK = {
+    ('alipay_open', '1.1.2'),
+    ('alisms', '1.0.2'),
+    ('aliyun_kyc', '1.0.2'),
+    ('duanxinbao', '1.0.2'),
+    ('ezpay', '1.1.2'),
+    ('lightboat', '0.1.2'),
+    ('mangzhu_realname', '1.0.2'),
+    ('mockpay', '1.0.2'),
+    ('mofang_openapi', '0.2.2'),
+    ('openidc_default', '0.1.3'),
+    ('tencent_kyc', '1.0.2'),
+    ('tencent_sms', '1.0.2'),
+    ('wechatpay_v3', '1.1.2'),
+    ('xiaohei_proxy', '0.2.2'),
+}
+
+def sdk_overlay(tmp, env, packages):
+    prefix = 'backend/' if BASE != ROOT else ''
+    source = subprocess.run(['git', '--no-replace-objects', 'archive', '--format=tar', HOST_SDK,
+                             *[prefix+p for p in packages]], cwd=ROOT, env=env, capture_output=True)
+    if source.returncode:
+        raise RuntimeError(f'Missing pinned plugin SDK. Use a full checkout or git fetch origin {HOST_SDK}')
+    # Exclude later files, and overlay only regular Go sources from pinned packages.
+    files = {str(f): '' for folder in packages for f in (BASE/folder).glob('*.go')}
+    with tarfile.open(fileobj=io.BytesIO(source.stdout)) as tar:
+        for entry in tar:
+            path = Path(entry.name)
+            if not entry.isfile() or path.suffix != '.go' or path.parent.as_posix() not in [prefix+p for p in packages]:
+                continue
+            dest = tmp / path
+            dest.parent.mkdir(parents=True, exist_ok=True)
+            dest.write_bytes(tar.extractfile(entry).read())
+            files[str(ROOT/path)] = str(dest)
+    overlay = tmp/'overlay.json'
+    overlay.write_bytes(encode({'Replace': files}))
+    return '-overlay='+str(overlay)
+
+
 def build(path, target, binary=None):
     if target not in TARGETS:
         raise ValueError('unsupported target')
@@ -47,7 +90,12 @@ def build(path, target, binary=None):
             dest = Path(tmp)/'bin'
             env = {k:v for k,v in os.environ.items() if not re.search('TOKEN|SECRET|SIGNING|PASSWORD|CREDENTIAL',k)}
             env.update(GOOS=goos,GOARCH=arch,CGO_ENABLED='0')
-            subprocess.run(['go','build','-buildvcs=false','-trimpath','-ldflags=-s -w','-o',dest,
+            flags = []
+            release = (plugin, manifest['version'])
+            packages = ['plugin/v1'] if release in PRE_NAT_SDK else []
+            if packages:
+                flags.append(sdk_overlay(Path(tmp), env, packages))
+            subprocess.run(['go','build',*flags,'-buildvcs=false','-trimpath','-ldflags=-s -w','-o',dest,
                             './plugin-demo/pluginv1/'+pkg],cwd=BASE,env=env,check=True)
             exe = dest.read_bytes()
     else:
