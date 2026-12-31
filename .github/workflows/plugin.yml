@@ -1,6 +1,9 @@
 name: Build one plugin
 on:
+  workflow_dispatch:
   push:
+    branches: [main]
+    paths: ['.github/workflows/plugin.yml', 'script/market/mirror-source.sh']
     tags: ['*-v*']
 permissions:
   contents: read
@@ -8,8 +11,19 @@ concurrency:
   group: plugin-${{ github.ref }}
   cancel-in-progress: false
 jobs:
+  mirror:
+    if: github.repository_id == '1508962701' && (github.ref == 'refs/heads/main' || startsWith(github.ref, 'refs/tags/'))
+    runs-on: ubuntu-24.04
+    environment: plugin-release
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with: {persist-credentials: false, fetch-depth: 0}
+      - name: Mirror source and immutable plugin tags before creating CNB releases
+        env: {CNB_TOKEN: '${{ secrets.CNB_TOKEN }}'}
+        run: bash script/market/mirror-source.sh
   matrix:
-    if: github.repository == 'XiaoheiCloud/xiaoheiFS-Plugins' && github.repository_id == '1508962701'
+    if: startsWith(github.ref, 'refs/tags/') && github.repository == 'XiaoheiCloud/xiaoheiFS-Plugins' && github.repository_id == '1508962701'
     runs-on: ubuntu-24.04
     strategy:
       matrix:
@@ -27,7 +41,7 @@ jobs:
           path: build/
           if-no-files-found: error
   publish:
-    needs: matrix
+    needs: [matrix, mirror]
     runs-on: ubuntu-24.04
     environment: plugin-release
     permissions: {contents: write}
