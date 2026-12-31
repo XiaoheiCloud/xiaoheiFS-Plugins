@@ -22,8 +22,19 @@ destination=https://cnb.cool/XiaoheiCloud/Plugins.git
 main=refs/remotes/origin/main
 git merge-base --is-ancestor "$GITHUB_SHA" "$main"
 refs=("$main:refs/heads/main")
+# Some historical CNB tags predate this mirror and point to other commits.
+# Leave them untouched. For the tag we are about to publish, demand the
+# exact same object on both sides (git push rejects an existing mismatch).
+remote=$(git -c credential.helper= ls-remote --refs --tags "$destination")
+declare -A present=()
+while read -r sha ref; do
+  if [[ "$ref" =~ ^refs/tags/([a-z0-9_]+-v[0-9]+\.[0-9]+\.[0-9]+(-beta\.[0-9]+)?)$ ]]; then
+    present["${BASH_REMATCH[1]}"]=1
+  fi
+done <<< "$remote"
 while read -r tag; do
   if [[ "$tag" =~ ^[a-z0-9_]+-v[0-9]+\.[0-9]+\.[0-9]+(-beta\.[0-9]+)?$ ]]; then
+    if [[ -n "${present[$tag]:-}" && "${GITHUB_REF:-}" != "refs/tags/$tag" ]]; then continue; fi
     refs+=("refs/tags/$tag:refs/tags/$tag")
   fi
 done < <(git tag --merged "$main")
